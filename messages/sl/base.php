@@ -9,7 +9,7 @@ return [
   'Can create questions as well a give answers' => '',
   'Can mark answer as best answer' => '',
   'Can participate in Q&A' => '',
-  'Cancel' => 'Odpovej',
+  'Cancel' => 'Prekliči',
   'Cannot delete the Answer!' => '',
   'Collapse all answers ({count})' => '',
   'Delete' => 'Briši',
