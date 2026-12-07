@@ -9,6 +9,7 @@
 namespace humhub\modules\questions\models;
 
 use humhub\modules\content\widgets\richtext\RichText;
+use humhub\modules\notification\services\NotificationSpaceService;
 use humhub\modules\questions\helpers\Url;
 use humhub\modules\questions\notifications\NewQuestionNotification;
 use humhub\modules\questions\permissions\CreateQuestion;
@@ -20,6 +21,7 @@ use humhub\modules\space\models\Space;
 use humhub\modules\user\components\ActiveQueryUser;
 use humhub\modules\user\models\User;
 use Yii;
+use yii\db\Query;
 
 /**
  * Question model class.
@@ -115,8 +117,8 @@ class Question extends ContentActiveRecord
     public function afterSave($insert, $changedAttributes)
     {
         parent::afterSave($insert, $changedAttributes);
-        RichText::postProcess($this->description, $this);
-        $this->sendNotification($insert);
+        $processed = RichText::postProcess($this->description, $this);
+        $this->sendNotification($insert, array_map(static fn(User $user) => $user->id, $processed['mentioning'] ?? []));
     }
 
     /**
@@ -173,11 +175,14 @@ class Question extends ContentActiveRecord
         return Url::toViewQuestion($this);
     }
 
-    public function sendNotification(bool $isNewRecord = false)
+    /**
+     * @param int[] $mentionedUserIds the users mentioned in the new question
+     */
+    public function sendNotification(bool $isNewRecord = false, array $mentionedUserIds = [])
     {
         if ($isNewRecord) {
             NewQuestionNotification::send(
-                $this->getNotificationUserQuery(),
+                $this->getNewQuestionRecipients($mentionedUserIds),
                 source: $this,
                 originator: Yii::$app->user->getIdentity(),
             );
@@ -192,6 +197,26 @@ class Question extends ContentActiveRecord
 
         // Fallback should only happen for global events, which are not supported
         return User::find()->where(['id' => $this->content->created_by]);
+    }
+
+    /**
+     * The members without another notification about the new question: the core already notifies the followers
+     * of the Space ("New content in my Spaces") and the mentioned users.
+     */
+    private function getNewQuestionRecipients(array $mentionedUserIds): ActiveQueryUser
+    {
+        $query = $this->getNotificationUserQuery();
+
+        $followers = (new NotificationSpaceService())->getFollowers($this->content);
+        if ($followers !== null) {
+            $query->andWhere(['NOT IN', 'user.id', (new Query())->select('followers.id')->from(['followers' => $followers])]);
+        }
+
+        if ($mentionedUserIds !== []) {
+            $query->andWhere(['NOT IN', 'user.id', $mentionedUserIds]);
+        }
+
+        return $query;
     }
 
 }

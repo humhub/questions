@@ -8,6 +8,7 @@ Changelog
 - Enh: Colour tokens of the core 1.20 instead of the deprecated ones (humhub/humhub#8707)
 - Enh: Compatibility with the notification API of the core 1.20 (humhub/humhub#8576)
 - Enh: Menu, stream and icon classes of the core 1.20 instead of the deprecated ones, Tabler icon names
+- Fix: Followers of the Space and mentioned users got two notifications for a new question
 
 1.1.6 (November 4, 2026)
 ------------------------

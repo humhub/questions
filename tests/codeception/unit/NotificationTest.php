@@ -8,10 +8,17 @@
 
 namespace questions;
 
+use humhub\modules\content\models\Content;
+use humhub\modules\content\notifications\ContentCreatedNotification;
 use humhub\modules\notification\components\NotificationManager;
 use humhub\modules\notification\models\Notification;
 use humhub\modules\questions\notifications\AnsweredNotification;
+use humhub\modules\questions\models\Question;
 use humhub\modules\questions\notifications\NewQuestionNotification;
+use humhub\modules\space\models\Membership;
+use humhub\modules\space\models\Space;
+use humhub\modules\user\models\User;
+use humhub\modules\user\notifications\MentionedNotification;
 
 class NotificationTest extends UnitTester
 {
@@ -36,6 +43,38 @@ class NotificationTest extends UnitTester
         $this->assertStringContainsString('Which colour?', $web);
         $this->assertStringContainsString($question->content->container->displayName, $web);
         $this->assertSame('New Question "Which colour?"', $notification->asMailSubject());
+    }
+
+    /**
+     * A member who follows the Space gets the "new content" notification of the core only.
+     */
+    public function testFollowerOfTheSpaceGetsOneNotification()
+    {
+        Membership::updateAll(['send_notifications' => 1], ['space_id' => 1, 'user_id' => 3]);
+        $this->becomeUser('Admin');
+
+        // Public: the followers of the Space are added to its members
+        $question = new Question(Space::findOne(['id' => 1]));
+        $question->question = 'Which colour?';
+        $question->content->visibility = Content::VISIBILITY_PUBLIC;
+        $this->assertTrue($question->save());
+
+        $this->assertNotNull($this->findNotification(ContentCreatedNotification::class, 3));
+        $this->assertNull($this->findNotification(NewQuestionNotification::class, 3));
+    }
+
+    /**
+     * A mentioned member gets the mention only.
+     */
+    public function testMentionedMemberGetsOneNotification()
+    {
+        $this->becomeUser('Admin');
+
+        $this->createQuestion('Which colour?', '[](mention:' . User::findOne(['id' => 3])->guid . ') Description.');
+
+        $this->assertNotNull($this->findNotification(MentionedNotification::class, 3));
+        $this->assertNull($this->findNotification(NewQuestionNotification::class, 3));
+        $this->assertNull($this->findNotification(ContentCreatedNotification::class, 3));
     }
 
     public function testAnswerNotifiesTheAuthorOfTheQuestion()
