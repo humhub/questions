@@ -20,7 +20,7 @@ use humhub\modules\space\models\Space;
 use humhub\modules\user\models\User;
 use humhub\modules\user\notifications\MentionedNotification;
 
-class NotificationTest extends UnitTester
+class NotificationTest extends QuestionsDbTestCase
 {
     public function testNewQuestionNotifiesTheMembers()
     {

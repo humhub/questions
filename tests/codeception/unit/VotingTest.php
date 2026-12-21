@@ -11,7 +11,7 @@ namespace questions;
 use humhub\modules\questions\models\QuestionAnswer;
 use humhub\modules\questions\models\QuestionAnswerVote;
 
-class VotingTest extends UnitTester
+class VotingTest extends QuestionsDbTestCase
 {
     public function testVoting()
     {
