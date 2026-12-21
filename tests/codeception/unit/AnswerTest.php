@@ -8,7 +8,7 @@
 
 namespace questions;
 
-class AnswerTest extends UnitTester
+class AnswerTest extends QuestionsDbTestCase
 {
     public function testCreateAnswers()
     {
